@@ -24,6 +24,7 @@ import com.uie.annotation.IgnoreAuth;
 
 import com.uie.entity.BaomingxiangmuEntity;
 import com.uie.entity.JingsaixiangmuEntity;
+import com.uie.entity.TokenEntity;
 import com.uie.entity.view.JingsaixiangmuView;
 
 import com.uie.service.BaomingxiangmuService;
@@ -51,6 +52,9 @@ public class JingsaixiangmuController {
 
     @Autowired
     private BaomingxiangmuService baomingxiangmuService;
+
+    @Autowired
+    private TokenService tokenService;
 
 
 
@@ -249,6 +253,169 @@ public class JingsaixiangmuController {
         summary.put("rejectedCount", rejectedCount);
 
         return R.ok().put("data", statsList).put("summary", summary);
+    }
+
+    /**
+     * 基于协同过滤思想的赛事推荐
+     */
+	@IgnoreAuth
+    @RequestMapping("/recommend")
+    public R recommend(@RequestParam(defaultValue = "4") Integer limit, HttpServletRequest request){
+        String username = request.getSession().getAttribute("username") == null ? null : request.getSession().getAttribute("username").toString();
+        String token = request.getHeader("Token");
+        if (StringUtils.isBlank(username) && StringUtils.isNotBlank(token)) {
+            TokenEntity tokenEntity = tokenService.getTokenEntity(token);
+            if (tokenEntity != null && "xuesheng".equals(tokenEntity.getTablename())) {
+                username = tokenEntity.getUsername();
+            }
+        }
+        List<JingsaixiangmuEntity> projectList = jingsaixiangmuService.list(new QueryWrapper<JingsaixiangmuEntity>().orderByDesc("id"));
+        List<BaomingxiangmuEntity> applyList = baomingxiangmuService.list();
+        Map<Long, JingsaixiangmuEntity> projectIdMap = new HashMap<Long, JingsaixiangmuEntity>();
+        Map<String, JingsaixiangmuEntity> projectNameMap = new HashMap<String, JingsaixiangmuEntity>();
+        Set<Long> appliedProjectIds = new HashSet<Long>();
+        Set<String> appliedProjectNames = new HashSet<String>();
+        Set<String> preferredCategories = new HashSet<String>();
+        Map<Long, Integer> recommendScoreMap = new HashMap<Long, Integer>();
+        Map<String, Integer> hotScoreMap = new HashMap<String, Integer>();
+
+        for (JingsaixiangmuEntity project : projectList) {
+            projectIdMap.put(project.getId(), project);
+            if (StringUtils.isNotBlank(project.getJingsaimingcheng())) {
+                projectNameMap.put(project.getJingsaimingcheng(), project);
+            }
+        }
+
+        for (BaomingxiangmuEntity apply : applyList) {
+            JingsaixiangmuEntity project = getProjectByApply(apply, projectIdMap, projectNameMap);
+            if (project == null) {
+                continue;
+            }
+            hotScoreMap.put(project.getJingsaimingcheng(), hotScoreMap.getOrDefault(project.getJingsaimingcheng(), 0) + 1);
+            if (StringUtils.isNotBlank(username) && username.equals(apply.getXueshengzhanghao())) {
+                appliedProjectIds.add(project.getId());
+                appliedProjectNames.add(project.getJingsaimingcheng());
+                if (StringUtils.isNotBlank(project.getXiangmufenlei())) {
+                    preferredCategories.add(project.getXiangmufenlei());
+                }
+            }
+        }
+
+        if (StringUtils.isNotBlank(username) && !preferredCategories.isEmpty()) {
+            for (BaomingxiangmuEntity apply : applyList) {
+                if (username.equals(apply.getXueshengzhanghao())) {
+                    continue;
+                }
+                JingsaixiangmuEntity project = getProjectByApply(apply, projectIdMap, projectNameMap);
+                if (project == null || !preferredCategories.contains(project.getXiangmufenlei())) {
+                    continue;
+                }
+                if (appliedProjectIds.contains(project.getId()) || appliedProjectNames.contains(project.getJingsaimingcheng())) {
+                    continue;
+                }
+                recommendScoreMap.put(project.getId(), recommendScoreMap.getOrDefault(project.getId(), 0) + 1);
+            }
+        }
+
+        List<JingsaixiangmuEntity> recommendList = new ArrayList<JingsaixiangmuEntity>();
+        projectList.stream()
+                .filter(project -> recommendScoreMap.containsKey(project.getId()))
+                .sorted((a, b) -> recommendScoreMap.get(b.getId()) - recommendScoreMap.get(a.getId()))
+                .forEach(recommendList::add);
+
+        if (recommendList.size() < limit) {
+            Set<Long> selectedProjectIds = new HashSet<Long>();
+            for (JingsaixiangmuEntity project : recommendList) {
+                selectedProjectIds.add(project.getId());
+            }
+            List<JingsaixiangmuEntity> hotProjectList = projectList.stream()
+                    .filter(project -> !selectedProjectIds.contains(project.getId()))
+                    .filter(project -> !appliedProjectIds.contains(project.getId()))
+                    .filter(project -> !appliedProjectNames.contains(project.getJingsaimingcheng()))
+                    .sorted((a, b) -> hotScoreMap.getOrDefault(b.getJingsaimingcheng(), 0) - hotScoreMap.getOrDefault(a.getJingsaimingcheng(), 0))
+                    .collect(java.util.stream.Collectors.toList());
+            for (JingsaixiangmuEntity project : hotProjectList) {
+                if (recommendList.size() >= limit) {
+                    break;
+                }
+                recommendList.add(project);
+            }
+        }
+
+        if (recommendList.size() > limit) {
+            return R.ok().put("data", new ArrayList<JingsaixiangmuEntity>(recommendList.subList(0, limit)));
+        }
+        return R.ok().put("data", recommendList);
+    }
+
+    private JingsaixiangmuEntity getProjectByApply(BaomingxiangmuEntity apply, Map<Long, JingsaixiangmuEntity> projectIdMap, Map<String, JingsaixiangmuEntity> projectNameMap) {
+        if (apply.getCrossrefid() != null && projectIdMap.containsKey(apply.getCrossrefid())) {
+            return projectIdMap.get(apply.getCrossrefid());
+        }
+        if (StringUtils.isNotBlank(apply.getJingsaimingcheng())) {
+            return projectNameMap.get(apply.getJingsaimingcheng());
+        }
+        return null;
+    }
+
+    /**
+     * 首页轮播推荐赛事
+     */
+    @IgnoreAuth
+    @RequestMapping("/carousel")
+    public R carousel(@RequestParam(defaultValue = "5") Integer limit, @RequestParam(defaultValue = "hot") String type){
+        List<JingsaixiangmuEntity> projectList = jingsaixiangmuService.list(new QueryWrapper<JingsaixiangmuEntity>().orderByDesc("addtime"));
+        List<BaomingxiangmuEntity> applyList = baomingxiangmuService.list();
+        Map<Long, Integer> hotScoreMap = new HashMap<Long, Integer>();
+        Map<String, Integer> hotNameScoreMap = new HashMap<String, Integer>();
+        Map<Long, JingsaixiangmuEntity> projectIdMap = new HashMap<Long, JingsaixiangmuEntity>();
+        Map<String, JingsaixiangmuEntity> projectNameMap = new HashMap<String, JingsaixiangmuEntity>();
+        Map<Long, Integer> timeWeightMap = new HashMap<Long, Integer>();
+
+        for (int i = 0; i < projectList.size(); i++) {
+            JingsaixiangmuEntity project = projectList.get(i);
+            projectIdMap.put(project.getId(), project);
+            timeWeightMap.put(project.getId(), Math.max(0, projectList.size() - i));
+            if (StringUtils.isNotBlank(project.getJingsaimingcheng())) {
+                projectNameMap.put(project.getJingsaimingcheng(), project);
+            }
+        }
+        for (BaomingxiangmuEntity apply : applyList) {
+            JingsaixiangmuEntity project = getProjectByApply(apply, projectIdMap, projectNameMap);
+            if (project == null) {
+                continue;
+            }
+            hotScoreMap.put(project.getId(), hotScoreMap.getOrDefault(project.getId(), 0) + 1);
+            hotNameScoreMap.put(project.getJingsaimingcheng(), hotNameScoreMap.getOrDefault(project.getJingsaimingcheng(), 0) + 1);
+        }
+
+        if ("hot".equals(type)) {
+            projectList.sort((a, b) -> {
+                Integer aScore = hotScoreMap.getOrDefault(a.getId(), 0) * 10 + timeWeightMap.getOrDefault(a.getId(), 0);
+                Integer bScore = hotScoreMap.getOrDefault(b.getId(), 0) * 10 + timeWeightMap.getOrDefault(b.getId(), 0);
+                return bScore - aScore;
+            });
+        }
+
+        List<Map<String, Object>> carouselList = new ArrayList<Map<String, Object>>();
+        for (JingsaixiangmuEntity project : projectList) {
+            if (carouselList.size() >= limit) {
+                break;
+            }
+            if (StringUtils.isBlank(project.getJingsaitupian())) {
+                continue;
+            }
+            Map<String, Object> item = new HashMap<String, Object>();
+            item.put("id", project.getId());
+            item.put("title", project.getJingsaimingcheng());
+            item.put("xiangmufenlei", project.getXiangmufenlei());
+            item.put("jingsaidengji", project.getJingsaidengji());
+            item.put("hotCount", hotNameScoreMap.getOrDefault(project.getJingsaimingcheng(), 0));
+            item.put("value", project.getJingsaitupian().split(",")[0]);
+            item.put("url", "/index/jingsaixiangmuDetail?id=" + project.getId());
+            carouselList.add(item);
+        }
+        return R.ok().put("data", carouselList);
     }
 
 

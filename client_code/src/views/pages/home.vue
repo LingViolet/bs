@@ -1,6 +1,29 @@
 <template>
 	<div>
 		<div class="home_box">
+			<!-- 协同过滤赛事推荐 -->
+			<div class="recommend_view" v-if="jingsaixiangmuRecommendList.length">
+				<div class="recommend_header">
+					<div>
+						<div class="recommend_title">为你推荐</div>
+						<div class="recommend_subtitle">根据你的报名分类偏好和相似学生报名记录生成</div>
+					</div>
+					<div class="recommend_more" @click="moreClick('jingsaixiangmu')">查看更多 +</div>
+				</div>
+				<div class="recommend_list">
+					<div class="recommend_item" v-for="(item,index) in jingsaixiangmuRecommendList" :key="index" @click="detailClick('jingsaixiangmu',item.id)">
+						<div class="recommend_img">
+							<img v-if="isHttp(item.jingsaitupian)" :src="item.jingsaitupian.split(',')[0]" alt="">
+							<img v-else :src="item.jingsaitupian?$config.url + item.jingsaitupian.split(',')[0]:''" alt="">
+						</div>
+						<div class="recommend_content">
+							<div class="recommend_name">{{item.jingsaimingcheng}}</div>
+							<div class="recommend_meta">{{item.xiangmufenlei}} · {{item.jingsaidengji}}</div>
+							<div class="recommend_time">赛事时间：{{item.jingsaishijian}}</div>
+						</div>
+					</div>
+				</div>
+			</div>
 			<!-- 电竞赛事首页展示 -->
 			<div class="homeList_view">
 				<div class="homeList_title">
@@ -65,6 +88,20 @@
 		getjingsaixiangmuHomeList()
 	}
 	const jingsaixiangmuHomeList = ref([])
+	const jingsaixiangmuRecommendList = ref([])
+	const getjingsaixiangmuRecommendList = () => {
+		context?.$http({
+			url: 'jingsaixiangmu/recommend',
+			method: 'get',
+			params: {
+				limit: 4
+			}
+		}).then(res => {
+			jingsaixiangmuRecommendList.value = res.data.data || []
+		}).catch(() => {
+			jingsaixiangmuRecommendList.value = []
+		})
+	}
 	const getjingsaixiangmuHomeList = () => {
 		let params = {
 			page: 1,
@@ -100,6 +137,7 @@
 		router.push(`/index/${table}List`)
 	}
 	const init = () => {
+		getjingsaixiangmuRecommendList()
 		//电竞赛事首页展示
 		getjingsaixiangmuHomeList()
 	}
@@ -273,6 +311,105 @@
     height:0px;
     background:#f00;
     order:5;
+}
+.recommend_view{
+    width: 100%;
+    margin:20px auto 0;
+    padding: 28px 28px 32px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(247,250,255,1) 100%);
+    border: 1px solid #e8eef8;
+    box-shadow: 0 10px 28px rgba(16, 67, 169, 0.08);
+    order: 4;
+}
+.recommend_header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    margin-bottom:22px;
+}
+.recommend_title{
+    font-size:24px;
+    font-weight:700;
+    color:#1f2d3d;
+    position:relative;
+    padding-left:14px;
+}
+.recommend_title:before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:4px;
+    width:4px;
+    height:24px;
+    border-radius:4px;
+    background:var(--theme);
+}
+.recommend_subtitle{
+    margin-top:8px;
+    color:#7a8494;
+    font-size:14px;
+}
+.recommend_more{
+    color:var(--theme);
+    cursor:pointer;
+    line-height:32px;
+}
+.recommend_list{
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:18px;
+}
+.recommend_item{
+    background:#fff;
+    border:1px solid #edf1f7;
+    border-radius:12px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:all .25s ease;
+}
+.recommend_item:hover{
+    transform:translateY(-4px);
+    box-shadow:0 12px 26px rgba(16, 67, 169, 0.12);
+}
+.recommend_img{
+    width:100%;
+    height:150px;
+    overflow:hidden;
+    background:#f5f7fb;
+}
+.recommend_img img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transition:transform .25s ease;
+}
+.recommend_item:hover .recommend_img img{
+    transform:scale(1.05);
+}
+.recommend_content{
+    padding:14px;
+}
+.recommend_name{
+    font-size:16px;
+    font-weight:600;
+    color:#202b3c;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+.recommend_meta{
+    margin-top:8px;
+    color:var(--theme);
+    font-size:14px;
+}
+.recommend_time{
+    margin-top:8px;
+    color:#8a94a6;
+    font-size:13px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
 }
 /* 总盒子 */
 .homeList_view{
@@ -480,5 +617,201 @@
 .homeList_view .homeList_more_view span{
 }
 .homeList_view .homeList_more_view .el-icon-d-arrow-right{
+}
+@media screen and (max-width: 1000px) {
+    .recommend_list{
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+}
+@media screen and (max-width: 600px) {
+    .recommend_header{
+        display:block;
+    }
+    .recommend_more{
+        margin-top:10px;
+    }
+    .recommend_list{
+        grid-template-columns:1fr;
+    }
+}
+
+/* 首页布局优化 */
+.home_box{
+    gap: 24px;
+    padding: 0 18px !important;
+}
+.recommend_view{
+    margin-top: 26px !important;
+    padding: 30px !important;
+    border: 1px solid rgba(226, 232, 240, .9) !important;
+    border-radius: 24px !important;
+    background:
+        radial-gradient(circle at 0% 0%, rgba(0, 118, 202, .12), transparent 32%),
+        linear-gradient(135deg, rgba(255,255,255,.96), rgba(246,250,255,.96)) !important;
+    box-shadow: 0 20px 42px rgba(15, 46, 87, .10) !important;
+}
+.recommend_title{
+    font-size: 26px !important;
+    color: #102a43 !important;
+}
+.recommend_subtitle{
+    color: #62748a !important;
+}
+.recommend_more{
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(0, 118, 202, .08);
+    transition: all .2s ease;
+}
+.recommend_more:hover{
+    color: #fff;
+    background: var(--theme);
+}
+.recommend_list{
+    gap: 20px !important;
+}
+.recommend_item{
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    box-shadow: 0 12px 28px rgba(15, 46, 87, .08);
+}
+.recommend_img{
+    height: 168px !important;
+}
+.recommend_content{
+    padding: 16px 18px 18px !important;
+}
+.recommend_name{
+    color: #102a43 !important;
+}
+.recommend_meta{
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    color: var(--theme) !important;
+    background: rgba(0, 118, 202, .08);
+}
+.homeList_view{
+    margin: 0 auto 30px !important;
+    padding: 34px 30px 38px !important;
+    border: 1px solid rgba(226, 232, 240, .9) !important;
+    border-radius: 24px;
+    background: rgba(255,255,255,.96) !important;
+    box-shadow: 0 20px 42px rgba(15, 46, 87, .10);
+}
+.homeList_view .homeList_title{
+    position: static !important;
+    width: 100%;
+    margin-bottom: 18px;
+}
+.homeList_view .homeList_title:after,
+.homeList_view .homeList_title span:before,
+.homeList_view .homeList_title span:after{
+    display: none !important;
+}
+.homeList_view .homeList_title span{
+    min-width: auto !important;
+    padding: 0 0 0 16px !important;
+    border-radius: 0 !important;
+    background: none !important;
+    color: #102a43 !important;
+    font-size: 26px !important;
+    font-weight: 700;
+}
+.homeList_view .homeList_title span:before{
+    display: block !important;
+    left: 0 !important;
+    top: 2px !important;
+    width: 5px !important;
+    height: 28px !important;
+    border-radius: 6px !important;
+    background: var(--theme) !important;
+}
+.homeList_view .categoryList{
+    margin: 0 0 20px !important;
+    gap: 10px;
+}
+.homeList_view .categoryList .item{
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border-radius: 999px;
+    background: #f6f8fb !important;
+    border: 1px solid #e5edf7 !important;
+    transition: all .2s ease;
+}
+.homeList_view .categoryList .item:hover,
+.homeList_view .categoryList .item.active{
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--theme), #1d9bf0) !important;
+    border-color: transparent !important;
+    box-shadow: 0 8px 18px rgba(0, 118, 202, .20);
+}
+.homeList_view .homeList{
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.homeList_view .homeList .item,
+.homeList_view .homeList .item:nth-child(2n){
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 18px;
+    background: #fff !important;
+    box-shadow: 0 12px 28px rgba(15, 46, 87, .08);
+    overflow: hidden;
+    transition: all .25s ease;
+}
+.homeList_view .homeList .item:hover{
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px rgba(15, 46, 87, .14);
+}
+.homeList_view .homeList .item .img-box{
+    width: 42% !important;
+    height: 190px !important;
+}
+.homeList_view .homeList .item .content-box{
+    width: 58% !important;
+    padding: 20px !important;
+}
+.homeList_view .homeList .item .content-box .title:first-child{
+    margin-bottom: 14px;
+    color: #102a43;
+    font-size: 18px;
+    font-weight: 700;
+}
+.homeList_view .homeList .item .content-box .title:last-child{
+    display: inline-block;
+    width: auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--theme);
+    background: rgba(0, 118, 202, .08);
+}
+.homeList_view .homeList_more_view{
+    top: 34px !important;
+    right: 30px !important;
+    padding: 8px 16px;
+    border-radius: 999px;
+    color: var(--theme);
+    background: rgba(0, 118, 202, .08);
+}
+.homeList_view .homeList_more_view:hover{
+    color: #fff;
+    background: var(--theme);
+}
+@media screen and (max-width: 900px) {
+    .homeList_view .homeList{
+        grid-template-columns: 1fr;
+    }
+}
+@media screen and (max-width: 640px) {
+    .homeList_view .homeList .item .img-box,
+    .homeList_view .homeList .item .content-box{
+        width: 100% !important;
+    }
 }
 </style>

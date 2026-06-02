@@ -65,7 +65,15 @@
 					:freeMode="false" :effectType="1"
 					:direction="horizontal">
 					<template #default="scope">
-						<img :style='{}' :src="scope.row.value?$config.url + scope.row.value:''" @click="carouselClick(scope.row.url)">
+						<div class="carousel_item" @click="carouselClick(scope.row.url)">
+							<img :style='{}' :src="getCarouselImage(scope.row.value)">
+							<div class="carousel_info" v-if="scope.row.title">
+								<div class="carousel_title">{{scope.row.title}}</div>
+								<div class="carousel_desc">
+									{{scope.row.xiangmufenlei}} · {{scope.row.jingsaidengji}} · 热度 {{scope.row.hotCount || 0}}
+								</div>
+							</div>
+						</div>
 					</template>
 				</mySwiper>
 			</div>
@@ -162,6 +170,23 @@
 	const baseUrl = context?.$config.url
 	const getRotationList = () => {
 		context?.$http({
+			url: 'jingsaixiangmu/carousel',
+			method: 'get',
+			params: {
+				limit: 5,
+				type: 'hot'
+			}
+		}).then(res => {
+			rotationList.value = res.data.data || []
+			if(!rotationList.value.length){
+				getConfigRotationList()
+			}
+		}).catch(() => {
+			getConfigRotationList()
+		})
+	}
+	const getConfigRotationList = () => {
+		context?.$http({
 			url: 'config/list',
 			method: 'get',
 			params: {
@@ -169,8 +194,17 @@
 				limit: 3
 			}
 		}).then(res => {
-			rotationList.value = res.data.data.list
+			rotationList.value = res.data.data.list || []
 		})
+	}
+	const getCarouselImage = (value) => {
+		if(!value){
+			return ''
+		}
+		if(value.substr(0,4) == 'http'){
+			return value
+		}
+		return context?.$config.url + value
 	}
 
     // 轮播图跳转
@@ -723,6 +757,12 @@ li.el-menu-item.first-item:hover {
 }
 .rotation_view .swiper .swiper-slide{
 }
+.rotation_view .swiper .swiper-slide .carousel_item{
+    width:100%;
+    height:100%;
+    position:relative;
+    cursor:pointer;
+}
 .rotation_view .swiper .swiper-slide img{
     width: 100%;
     height: 100%;
@@ -730,6 +770,27 @@ li.el-menu-item.first-item:hover {
     border-radius:0px;
     clip-path: polygon(0% 2%, 2% 0%, 98% 0%, 100% 2%, 100% 98%, 98% 100%, 2% 100%, 0% 98%);
     border-radius:10px;
+}
+.rotation_view .swiper .swiper-slide .carousel_info{
+    position:absolute;
+    left:40px;
+    bottom:35px;
+    max-width:520px;
+    padding:18px 22px;
+    color:#fff;
+    background:rgba(0,0,0,.42);
+    border-radius:12px;
+    backdrop-filter: blur(6px);
+}
+.rotation_view .swiper .swiper-slide .carousel_title{
+    font-size:28px;
+    font-weight:700;
+    line-height:1.4;
+    margin-bottom:8px;
+}
+.rotation_view .swiper .swiper-slide .carousel_desc{
+    font-size:15px;
+    color:rgba(255,255,255,.86);
 }
 
 .rotation_view .swiper .swiper-button-prev{
@@ -780,6 +841,104 @@ li.el-menu-item.first-item:hover {
 }
 .el-breadcrumb__inner a,.el-breadcrumb__inner.is-link {
     color:#fff !important;
+}
+
+/* 页面整体视觉优化 */
+.home {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 12% 12%, rgba(0, 118, 202, .12), transparent 28%),
+        radial-gradient(circle at 88% 8%, rgba(49, 130, 206, .10), transparent 26%),
+        linear-gradient(180deg, #f4f8ff 0%, #eef4fb 100%);
+}
+.contain_view {
+    background:
+        linear-gradient(180deg, rgba(255,255,255,.8), rgba(245,249,255,.92)),
+        url(http://clfile.zggen.cn/20250118/93a2e61371a947e89d2228083f5fd8c9.gif) !important;
+}
+.index_top {
+    height: 64px;
+    background: rgba(255, 255, 255, .92) !important;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(15, 46, 87, .08);
+    border-bottom: 1px solid rgba(207, 216, 220, .55) !important;
+}
+.index_top .index_top_title {
+    color: #102a43 !important;
+    letter-spacing: 1px;
+}
+.index_top .index_top_title span:before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--theme);
+    box-shadow: 0 0 0 6px rgba(0, 118, 202, .12);
+    vertical-align: middle;
+}
+.menu-wrapper {
+    max-width: 1200px;
+    margin: 18px auto 0;
+    padding: 0 18px;
+}
+.menu_scrollbar {
+    margin-top: 0 !important;
+    padding: 10px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .86) !important;
+    box-shadow: 0 12px 28px rgba(15, 46, 87, .08);
+}
+.menu_scrollbar .menu_view .el-menu-item,
+.menu_scrollbar .menu_view .el-sub-menu,
+.menu_scrollbar .menu_view .el-sub-menu .el-sub-menu__title {
+    height: 48px !important;
+    line-height: 48px !important;
+    min-width: 96px !important;
+    margin: 0 6px;
+    border-radius: 999px;
+    clip-path: none !important;
+    transition: all .2s ease;
+}
+.menu_scrollbar .menu_view .el-menu-item:hover,
+.menu_scrollbar .menu_view .el-sub-menu .el-sub-menu__title:hover,
+.menu_scrollbar .menu_view .el-menu-item.is-active,
+.menu_scrollbar .menu_view .el-sub-menu.is-active {
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--theme), #1d9bf0) !important;
+    box-shadow: 0 8px 18px rgba(0, 118, 202, .24);
+}
+.rotation_view {
+    max-width: 1200px;
+    margin: 24px auto 0 !important;
+    padding: 0 18px !important;
+}
+.rotation_view .swiper {
+    height: 420px !important;
+    border-radius: 24px !important;
+    overflow: hidden;
+    box-shadow: 0 24px 48px rgba(15, 46, 87, .18);
+}
+.rotation_view .swiper .swiper-slide img {
+    clip-path: none !important;
+    border-radius: 0 !important;
+}
+.rotation_view .swiper .swiper-slide .carousel_item:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(6, 24, 44, .56), rgba(6, 24, 44, .1) 56%, rgba(6, 24, 44, .04));
+    pointer-events: none;
+}
+.rotation_view .swiper .swiper-slide .carousel_info {
+    z-index: 2;
+    border: 1px solid rgba(255, 255, 255, .22);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
+}
+.bottom_view {
+    margin-top: 34px !important;
+    background: linear-gradient(135deg, #102a43, #1f2937) !important;
 }
 
 </style>
