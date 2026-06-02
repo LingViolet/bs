@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.uie.dao.CuowufankuiDao">
+
+	<!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.uie.entity.CuowufankuiEntity" id="cuowufankuiMap">
+        <result property="fankuibiaoti" column="fankuibiaoti"/>
+        <result property="fankuineirong" column="fankuineirong"/>
+        <result property="fankuishijian" column="fankuishijian"/>
+        <result property="xueshengzhanghao" column="xueshengzhanghao"/>
+        <result property="xueshengxingming" column="xueshengxingming"/>
+        <result property="zhuanye" column="zhuanye"/>
+        <result property="banji" column="banji"/>
+        <result property="shhf" column="shhf"/>
+    </resultMap>
+
+    <select id="selectListView"
+		resultType="com.uie.entity.view.CuowufankuiView" >
+
+		SELECT  cuowufankui.* FROM cuowufankui  cuowufankui 	        
+        <where>${ew.sqlSegment}</where>
+	</select>
+	
+	<select id="selectView"
+		resultType="com.uie.entity.view.CuowufankuiView" >
+		SELECT * FROM cuowufankui  cuowufankui <where>${ew.sqlSegment}</where>
+	</select>
+
+
+
+</mapper>

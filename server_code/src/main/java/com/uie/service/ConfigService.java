@@ -1,0 +1,32 @@
+package com.uie.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.uie.utils.PageUtils;
+import com.uie.entity.ConfigEntity;
+import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.annotations.Param;
+import com.uie.entity.view.ConfigView;
+
+
+/**
+ * 轮播图
+ *
+ * @author 
+ * @email 
+ * @date 2025-05-06 15:36:11
+ */
+public interface ConfigService extends IService<ConfigEntity> {
+
+    PageUtils queryPage(Map<String, Object> params);
+    
+   	List<ConfigView> selectListView(QueryWrapper<ConfigEntity> wrapper);
+   	
+   	ConfigView selectView(@Param("ew") QueryWrapper<ConfigEntity> wrapper);
+   	
+   	PageUtils queryPage(Map<String, Object> params,QueryWrapper<ConfigEntity> wrapper);
+   	
+
+}
+
